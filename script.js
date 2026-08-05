@@ -1,13 +1,12 @@
-// JavaScript for JSONPlaceholder Posts App
-
 // DOM Elements
 const postsContainer = document.getElementById('posts-container');
+const loadingElement = document.getElementById('loading');
 const postDetailsModal = document.getElementById('post-details-modal');
 const modalTitle = document.getElementById('modal-title');
 const modalBody = document.getElementById('modal-body');
 const closeButton = document.querySelector('.close-button');
 
-// Fetch all posts from JSONPlaceholder API
+// Fetch all posts from JSONPlaceholder
 async function fetchPosts() {
     try {
         const response = await fetch('https://jsonplaceholder.typicode.com/posts');
@@ -18,38 +17,40 @@ async function fetchPosts() {
         return posts;
     } catch (error) {
         console.error('Error fetching posts:', error);
-        postsContainer.innerHTML = '<p>Error loading posts. Please try again later.</p>';
+        loadingElement.textContent = 'Failed to load posts. Please try again later.';
+        loadingElement.style.color = 'e74c3c';
         return [];
     }
 }
 
-// Create a post card element
-function createPostCard(post) {
-    const card = document.createElement('div');
-    card.className = 'post-card';
-    card.innerHTML = `
-        <h3>${post.title}</h3>
-        <p>${post.body.substring(0, 100)}${post.body.length > 100 ? '...' : ''}</p>
-        <button class="view-button" data-post-id="${post.id}">View Details</button>
-    `;
-    return card;
-}
-
-// Display posts in the container
+// Display posts in cards
 function displayPosts(posts) {
-    postsContainer.innerHTML = ''; // Clear existing content
+    // Hide loading indicator
+    loadingElement.style.display = 'none';
 
+    // Clear container
+    postsContainer.innerHTML = '';
+
+    // Create post cards
     posts.forEach(post => {
-        const card = createPostCard(post);
-        postsContainer.appendChild(card);
+        const postCard = document.createElement('div');
+        postCard.className = 'post-card';
+
+        postCard.innerHTML = `
+            <h3>${post.title}</h3>
+            <p>${post.body}</p>
+            <button class="view-btn" data-post-id="${post.id}">View Details</button>
+        `;
+
+        postsContainer.appendChild(postCard);
     });
 
     // Add event listeners to view buttons
-    const viewButtons = document.querySelectorAll('.view-button');
+    const viewButtons = document.querySelectorAll('.view-btn');
     viewButtons.forEach(button => {
-        button.addEventListener('click', async (e) => {
+        button.addEventListener('click', (e) => {
             const postId = e.target.getAttribute('data-post-id');
-            await showPostDetails(postId);
+            showPostDetails(postId);
         });
     });
 }
@@ -57,6 +58,11 @@ function displayPosts(posts) {
 // Fetch and display a single post's details in the modal
 async function showPostDetails(postId) {
     try {
+        // Show loading state in modal
+        modalTitle.textContent = 'Loading...';
+        modalBody.textContent = 'Fetching post details...';
+        postDetailsModal.style.display = 'block';
+
         const response = await fetch(`https://jsonplaceholder.typicode.com/posts/${postId}`);
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
@@ -65,12 +71,10 @@ async function showPostDetails(postId) {
 
         modalTitle.textContent = post.title;
         modalBody.textContent = post.body;
-        postDetailsModal.style.display = 'block';
     } catch (error) {
         console.error('Error fetching post details:', error);
         modalTitle.textContent = 'Error';
         modalBody.textContent = 'Failed to load post details.';
-        postDetailsModal.style.display = 'block';
     }
 }
 
@@ -82,6 +86,13 @@ closeButton.addEventListener('click', () => {
 // Close modal when clicking outside the modal content
 window.addEventListener('click', (e) => {
     if (e.target === postDetailsModal) {
+        postDetailsModal.style.display = 'none';
+    }
+});
+
+// Close modal when pressing Escape key
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
         postDetailsModal.style.display = 'none';
     }
 });
